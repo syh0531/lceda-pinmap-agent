@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.env
+.DS_Store
+dist/
+coverage/
+.device_code.txt
+.gh_token.txt

@@ -1,0 +1,11 @@
+{
+  "name": "lceda-pinmap-agent",
+  "version": "0.1.0",
+  "description": "嘉立创 EDA 工程 → 嵌入式引脚映射与外设驱动生成助手",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "keywords": ["lceda", "eda", "iot", "pinmap", "agent"],
+  "license": "MIT"
+}
