@@ -1,0 +1,9 @@
+{
+  "name": "iot-node",
+  "editorVersion": "4.1.126",
+  "documents": [
+    { "type": "SCH", "name": "Schematic1", "pages": ["P1"] },
+    { "type": "PCB", "name": "Board1" }
+  ],
+  "created_by": "lceda-pinmap-agent test fixture"
+}
