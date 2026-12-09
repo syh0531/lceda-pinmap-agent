@@ -146,6 +146,8 @@ function routingFetch(handlers) {
     if (url.includes('openai.com')) return handlers.openai(opts);
     if (url.includes('dashscope')) return handlers.qwen(opts);
     if (url.includes('anthropic')) return handlers.anthropic(opts);
+    if (url.includes('bigmodel')) return handlers.zhipu(opts);
+    if (url.includes('volces') || url.includes('volcengine')) return handlers.doubao(opts);
     throw new Error(`unexpected url ${url}`);
   };
 }
@@ -157,10 +159,12 @@ function okResponse(content, model) {
   };
 }
 
-test('PROVIDERS 注册表包含 4 家厂商及各自的调用格式', () => {
+test('PROVIDERS 注册表包含 6 家厂商及各自的调用格式', () => {
   const ids = PROVIDERS.map(p => p.id);
-  assert.deepEqual(ids, ['deepseek', 'openai', 'qwen', 'anthropic']);
+  assert.deepEqual(ids, ['deepseek', 'openai', 'qwen', 'anthropic', 'zhipu', 'doubao']);
   assert.equal(PROVIDERS.find(p => p.id === 'anthropic').format, 'anthropic');
+  assert.equal(PROVIDERS.find(p => p.id === 'zhipu').format, 'openai');
+  assert.equal(PROVIDERS.find(p => p.id === 'doubao').format, 'openai');
   assert.ok(PROVIDERS.every(p => p.envKey && p.url && p.model));
 });
 
@@ -224,6 +228,27 @@ test('crossValidateMulti Anthropic 使用 x-api-key 与 content[0].text', async 
   assert.equal(seenHeaders['anthropic-version'], '2023-06-01');
   assert.equal(r.providers[0], 'anthropic');
   assert.equal(r.agreementRate, 1.0);
+});
+
+test('crossValidateMulti 智谱/豆包走 OpenAI 兼容格式并可参与投票', async () => {
+  const base = crossValidate(components());
+  const content = JSON.stringify(base.results.map(r => ({ designator: r.designator, type: r.type })));
+  const seen = {};
+  const r = await crossValidateMulti(components(), {
+    providers: ['zhipu', 'doubao'],
+    keys: { zhipu: 'zhipu-test', doubao: 'ark-test' },
+    fetch: routingFetch({
+      zhipu: (opts) => { seen.zhipu = { url: opts.url, headers: opts.headers }; return okResponse(content, 'glm-4-flash'); },
+      doubao: (opts) => { seen.doubao = { url: opts.url, headers: opts.headers }; return okResponse(content, 'doubao-seed-1-6-flash'); },
+    }),
+  });
+  assert.deepEqual(r.providers, ['zhipu', 'doubao']);
+  assert.equal(r.modelCount, 2);
+  assert.equal(r.agreementRate, 1.0);
+  assert.ok(PROVIDERS.find(p => p.id === 'zhipu').url.includes('bigmodel'));
+  assert.ok(PROVIDERS.find(p => p.id === 'doubao').url.includes('volces'));
+  assert.equal(seen.zhipu.headers.Authorization, 'Bearer zhipu-test');
+  assert.equal(seen.doubao.headers.Authorization, 'Bearer ark-test');
 });
 
 test('crossValidateMulti 部分厂商失败：仍返回成功厂商并记录 failed', async () => {

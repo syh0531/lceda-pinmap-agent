@@ -7,9 +7,9 @@
  *   3. 多厂商交叉验证 crossValidateMulti：并发调用所有已配置 Key 的厂商，
  *      逐器件多数投票 + 与 baseline 一致率，用于兼容性加分。
  *
- * 支持 OpenAI Chat Completions 兼容格式（DeepSeek / OpenAI / 通义千问）
- * 与 Anthropic Messages 格式。任何 API 异常都会跳过该厂商或整体降级，
- * 保证 CLI 永远可用，且不伪造模型调用结果。
+ * 支持 OpenAI Chat Completions 兼容格式（DeepSeek / OpenAI / 通义千问 /
+ * 智谱 GLM / 豆包火山方舟）与 Anthropic Messages 格式。任何 API 异常都会
+ * 跳过该厂商或整体降级，保证 CLI 永远可用，且不伪造模型调用结果。
  */
 const { inferPeripheral } = require('./peripheral');
 
@@ -37,6 +37,22 @@ const PROVIDERS = [
   {
     id: 'anthropic', envKey: 'ANTHROPIC_API_KEY',
     url: 'https://api.anthropic.com/v1/messages', model: 'claude-3-5-haiku-latest', format: 'anthropic',
+  },
+  {
+    id: 'zhipu', envKey: 'ZHIPU_API_KEY',
+    // 智谱 BigModel OpenAI 兼容端点；Flash 系列长期免费、国内直连、免绑卡
+    url: process.env.ZHIPU_BASE_URL
+      ? `${process.env.ZHIPU_BASE_URL.replace(/\/$/, '')}/chat/completions`
+      : 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+    model: process.env.ZHIPU_MODEL || 'glm-4-flash', format: 'openai',
+  },
+  {
+    id: 'doubao', envKey: 'ARK_API_KEY',
+    // 火山方舟 OpenAI 兼容端点；model 需在控制台开通后填具体模型 ID
+    url: process.env.ARK_BASE_URL
+      ? `${process.env.ARK_BASE_URL.replace(/\/$/, '')}/chat/completions`
+      : 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+    model: process.env.ARK_MODEL || 'doubao-seed-1-6-flash', format: 'openai',
   },
 ];
 
