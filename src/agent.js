@@ -12,7 +12,7 @@
 const { inferPeripheral } = require('./peripheral');
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
-const DEEPSEEK_MODEL = 'deepseek-chat';
+const DEEPSEEK_MODEL = 'deepseek-flash';
 const VALID_TYPES = ['POWER', 'I2C', 'SPI', 'UART', 'ADC', 'GPIO', 'PASSIVE', 'UNKNOWN'];
 
 /** 列出当前可用的模型供应商（依据环境变量） */
@@ -150,10 +150,11 @@ async function crossValidateWithModel(components, options = {}) {
     return {
       providers: ['deepseek'],
       modelCount: 1,
-      model: options.model || DEEPSEEK_MODEL,
+      model: data.model || options.model || DEEPSEEK_MODEL,
+      requestedModel: options.model || DEEPSEEK_MODEL,
       results,
       agreementRate,
-      note: `DeepSeek (${options.model || DEEPSEEK_MODEL}) 复核 ${compared.length} 个器件，与 baseline 一致率 ${(agreementRate * 100).toFixed(0)}%`,
+      note: `DeepSeek (${data.model || options.model || DEEPSEEK_MODEL}) 复核 ${compared.length} 个器件，与 baseline 一致率 ${(agreementRate * 100).toFixed(0)}%`,
     };
   } catch (err) {
     return { ...baseline, degraded: `api-error: ${err.message}` };

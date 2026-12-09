@@ -18,7 +18,7 @@
 - **参赛赛道**：AI Agent 赛道（每个项目仅可选择一个赛道）
 - **项目性质**：赛事期间（2026-12-03 起）新立项、新建 GitHub 公开仓库，保留从项目启动起的连续真实 commit
 - **真实接入**：直接解析 `.eprj3` 工程数据 + 调用嘉立创 EDA CLI 读网表，非预设结果
-- **模型接入**：AI Agent 赛道硬要求。`src/agent.js` 已接入 DeepSeek（`deepseek-chat`）真实调用，配置 `DEEPSEEK_API_KEY` 后对每个器件的外设类型复核，与确定性 baseline 比对给出一致率；无 Key / 调用失败自动降级 baseline，不伪造结果。真实调用的可复现运行记录（模型版本、样例、预期结果、运行命令）见下节
+- **模型接入**：AI Agent 赛道硬要求。`src/agent.js` 已接入 DeepSeek（`deepseek-flash`）真实调用，配置 `DEEPSEEK_API_KEY` 后对每个器件的外设类型复核，与确定性 baseline 比对给出一致率；无 Key / 调用失败自动降级 baseline，不伪造结果。真实调用的可复现运行记录（模型版本、样例、预期结果、运行命令）见下节
 - **多模型验证**：已实测 DeepSeek；OpenAI / Anthropic / 通义千问为可插拔扩展点（设置对应环境变量即可）。按官方规则，使用同一作品版本与同一组测试样例实测通过的厂商越多，兼容性加分越多
 - **参赛话题**：`#嘉立创EDA AI生态热身赛`（README 与演示视频发布话题/简介均须完整保留）
 
@@ -33,7 +33,7 @@
 | 4b | **EDA CLI 真实导出网表 + 工程网络闭环比对** | ✅ 已用真实 555 工程验证（导出 4 个网络） |
 | 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 5 个测试文件 / 31 条用例 |
 | 6 | 赛事期间新建公开仓库 + 连续真实 commit + 中文 README + README 话题标签 | ✅ |
-| 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | 🟡 代码已接 DeepSeek（`deepseek-chat`）+ 31 条测试通过；真实 Key 调用记录待补，见下节 |
+| 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | 🟡 代码已接 DeepSeek（`deepseek-flash`）+ 31 条测试通过；真实 Key 调用记录待补，见下节 |
 | 8 | 多模型交叉验证（兼容性加分项） | 🟡 已实现 DeepSeek × baseline 一致率；多厂商实测待扩展 |
 | 9 | 用户追加需求后在原工程上增量改版 | ⬜ 规划中 |
 | 10 | 项目演示视频（使用场景 / 操作演示 / 完成情况）+ 视频话题 | ⬜ 待录制 |
@@ -94,9 +94,9 @@ node src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out .
 node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.note, a.agreementRate)"
 ```
 
-- **模型**：DeepSeek `deepseek-chat`，`temperature: 0`（保证可复现）。
+- **模型**：DeepSeek `deepseek-flash`（旧名 `deepseek-chat` 已于 2026-07-24 停用），`temperature: 0`（保证可复现）；成功时 `ai.model` 记录 API 返回的实际模型版本。
 - **测试样例**：`tests/fixtures/iot-node` 的 5 个真实工程器件（U1/SHT30、J1、R1、R2、C1）。
-- **预期结果**：`validation.json` 的 `ai.providers` 包含 `deepseek`，`ai.model` 为 `deepseek-chat`，`ai.results` 逐器件给出 `type`（baseline）、`modelType`（模型）、`agreement`（是否一致），`ai.agreementRate` 为一致率。
+- **预期结果**：`validation.json` 的 `ai.providers` 包含 `deepseek`，`ai.requestedModel` 为 `deepseek-flash`，`ai.model` 为 API 返回的实际模型版本；`ai.results` 逐器件给出 `type`（baseline）、`modelType`（模型）、`agreement`（是否一致），`ai.agreementRate` 为一致率。
 - **可复现测试**：`node --test tests/test_agent.js` 用注入 fetch 覆盖 prompt 构造、JSON 解析、一致率计算、无 Key / HTTP 失败降级，11 条用例无需网络即可复现。真实 Key 的一次调用记录待配置密钥后补入，当前不伪造模型输出。
 
 ### 5 个测试案例与预期结果
