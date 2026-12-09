@@ -7,9 +7,11 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const { loadProject } = require('../src/eprj3');
 const {
+  PROVIDERS,
   availableProviders,
   crossValidate,
   crossValidateWithModel,
+  crossValidateMulti,
   buildPrompt,
   parseModelJson,
 } = require('../src/agent');
@@ -135,4 +137,122 @@ test('availableProviders 读取环境变量中的密钥', () => {
     if (orig === undefined) delete process.env.DEEPSEEK_API_KEY;
     else process.env.DEEPSEEK_API_KEY = orig;
   }
+});
+
+/** 根据 URL 路由到不同厂商的假 fetch */
+function routingFetch(handlers) {
+  return async (url, opts) => {
+    if (url.includes('deepseek')) return handlers.deepseek(opts);
+    if (url.includes('openai.com')) return handlers.openai(opts);
+    if (url.includes('dashscope')) return handlers.qwen(opts);
+    if (url.includes('anthropic')) return handlers.anthropic(opts);
+    throw new Error(`unexpected url ${url}`);
+  };
+}
+
+function okResponse(content, model) {
+  return {
+    ok: true,
+    json: async () => ({ model, choices: [{ message: { content } }], content: [{ text: content }] }),
+  };
+}
+
+test('PROVIDERS 注册表包含 4 家厂商及各自的调用格式', () => {
+  const ids = PROVIDERS.map(p => p.id);
+  assert.deepEqual(ids, ['deepseek', 'openai', 'qwen', 'anthropic']);
+  assert.equal(PROVIDERS.find(p => p.id === 'anthropic').format, 'anthropic');
+  assert.ok(PROVIDERS.every(p => p.envKey && p.url && p.model));
+});
+
+test('crossValidateMulti 无 Key 时降级 baseline', async () => {
+  const keys = {};
+  for (const p of PROVIDERS) delete process.env[p.envKey];
+  const r = await crossValidateMulti(components(), { keys, fetch: routingFetch({}) });
+  assert.equal(r.degraded, 'no-api-key');
+  assert.equal(r.modelCount, 0);
+});
+
+test('crossValidateMulti 单厂商与 baseline 一致：一致率 100%', async () => {
+  const base = crossValidate(components());
+  const content = JSON.stringify(base.results.map(r => ({ designator: r.designator, type: r.type })));
+  const r = await crossValidateMulti(components(), {
+    providers: ['deepseek'], keys: { deepseek: 'k' },
+    fetch: routingFetch({ deepseek: () => okResponse(content, 'deepseek-flash') }),
+  });
+  assert.equal(r.degraded, undefined);
+  assert.deepEqual(r.providers, ['deepseek']);
+  assert.equal(r.modelCount, 1);
+  assert.equal(r.agreementRate, 1.0);
+  assert.ok(r.results.every(x => x.agreement === 1));
+});
+
+test('crossValidateMulti 多厂商分歧：多数投票取多数类型', async () => {
+  const base = crossValidate(components());
+  const make = (firstType) => JSON.stringify(base.results.map((r, i) => ({
+    designator: r.designator, type: i === 0 ? firstType : r.type,
+  })));
+  const otherType = base.results[0].type === 'GPIO' ? 'ADC' : 'GPIO';
+  const r = await crossValidateMulti(components(), {
+    providers: ['deepseek', 'openai', 'qwen'],
+    keys: { deepseek: 'k', openai: 'k', qwen: 'k' },
+    fetch: routingFetch({
+      deepseek: () => okResponse(make(otherType), 'ds'),
+      openai: () => okResponse(make(otherType), 'gpt'),
+      qwen: () => okResponse(make(base.results[0].type), 'qwen'),
+    }),
+  });
+  assert.equal(r.modelCount, 3);
+  assert.equal(r.results[0].votes.length, 3);
+  assert.equal(r.results[0].finalType, otherType, '2:1 多数投票应取其他两家的类型');
+  assert.ok(r.agreementRate < 1.0);
+});
+
+test('crossValidateMulti Anthropic 使用 x-api-key 与 content[0].text', async () => {
+  const base = crossValidate(components());
+  const content = JSON.stringify(base.results.map(r => ({ designator: r.designator, type: r.type })));
+  let seenHeaders;
+  const r = await crossValidateMulti(components(), {
+    providers: ['anthropic'], keys: { anthropic: 'sk-ant-test' },
+    fetch: routingFetch({
+      anthropic: (opts) => {
+        seenHeaders = opts.headers;
+        return okResponse(content, 'claude-3-5-haiku-latest');
+      },
+    }),
+  });
+  assert.equal(seenHeaders['x-api-key'], 'sk-ant-test');
+  assert.equal(seenHeaders['anthropic-version'], '2023-06-01');
+  assert.equal(r.providers[0], 'anthropic');
+  assert.equal(r.agreementRate, 1.0);
+});
+
+test('crossValidateMulti 部分厂商失败：仍返回成功厂商并记录 failed', async () => {
+  const base = crossValidate(components());
+  const content = JSON.stringify(base.results.map(r => ({ designator: r.designator, type: r.type })));
+  const r = await crossValidateMulti(components(), {
+    providers: ['deepseek', 'openai'], keys: { deepseek: 'k', openai: 'k' },
+    fetch: routingFetch({
+      deepseek: () => okResponse(content, 'ds'),
+      openai: () => ({ ok: false, status: 500, json: async () => ({}) }),
+    }),
+  });
+  assert.deepEqual(r.providers, ['deepseek']);
+  assert.equal(r.modelCount, 1);
+  assert.equal(r.failed.length, 1);
+  assert.equal(r.failed[0].id, 'openai');
+  assert.ok(r.failed[0].error.includes('500'));
+});
+
+test('crossValidateMulti 全部厂商失败：降级 baseline 不伪造', async () => {
+  const r = await crossValidateMulti(components(), {
+    providers: ['deepseek', 'openai'], keys: { deepseek: 'k', openai: 'k' },
+    fetch: routingFetch({
+      deepseek: () => ({ ok: false, status: 401, json: async () => ({}) }),
+      openai: () => ({ ok: false, status: 500, json: async () => ({}) }),
+    }),
+  });
+  assert.equal(r.modelCount, 0);
+  assert.ok(r.degraded.startsWith('all-apis-failed'));
+  assert.ok(r.degraded.includes('deepseek'));
+  assert.equal(r.results.length, 5);
 });

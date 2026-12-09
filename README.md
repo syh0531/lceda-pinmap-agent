@@ -18,8 +18,8 @@
 - **参赛赛道**：AI Agent 赛道（每个项目仅可选择一个赛道）
 - **项目性质**：赛事期间（2026-12-03 起）新立项、新建 GitHub 公开仓库，保留从项目启动起的连续真实 commit
 - **真实接入**：直接解析 `.eprj3` 工程数据 + 调用嘉立创 EDA CLI 读网表，非预设结果
-- **模型接入**：AI Agent 赛道硬要求。`src/agent.js` 已接入 DeepSeek（`deepseek-flash`）真实调用，配置 `DEEPSEEK_API_KEY` 后对每个器件的外设类型复核，与确定性 baseline 比对给出一致率；无 Key / 调用失败自动降级 baseline，不伪造结果。真实调用的可复现运行记录（模型版本、样例、预期结果、运行命令）见下节
-- **多模型验证**：已实测 DeepSeek；OpenAI / Anthropic / 通义千问为可插拔扩展点（设置对应环境变量即可）。按官方规则，使用同一作品版本与同一组测试样例实测通过的厂商越多，兼容性加分越多
+- **模型接入**：AI Agent 赛道硬要求。`src/agent.js` 已接入 DeepSeek（`deepseek-flash`）真实调用，配置 `DEEPSEEK_API_KEY` 后对每个器件的外设类型复核，与确定性 baseline 比对给出一致率；无 Key / 调用失败自动降级 baseline，不伪造结果。真实调用的可复现运行记录见下节
+- **多模型验证**：已实现 4 厂商交叉验证（DeepSeek / OpenAI / 通义千问 / Anthropic）。主流程 `crossValidateMulti` 会自动调用所有已配置 Key 的厂商，逐器件多数投票并给出与 baseline 的一致率；已实测 DeepSeek，其余三家设置环境变量即可接入实测。按官方规则，使用同一作品版本与同一组测试样例实测通过的厂商越多，兼容性加分越多
 - **参赛话题**：`#嘉立创EDA AI生态热身赛`（README 与演示视频发布话题/简介均须完整保留）
 
 ## 目标验收表
@@ -31,10 +31,10 @@
 | 3 | 生成外设初始化代码骨架（GPIO/I2C/SPI/UART/ADC） | ✅ ESP32 + STM32 |
 | 4 | 闭环校验：重复引脚 / 位号合法性 / 共享总线识别 | ✅ |
 | 4b | **EDA CLI 真实导出网表 + 工程网络闭环比对** | ✅ 已用真实 555 工程验证（导出 4 个网络） |
-| 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 5 个测试文件 / 31 条用例 |
+| 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 5 个测试文件 / 38 条用例 |
 | 6 | 赛事期间新建公开仓库 + 连续真实 commit + 中文 README + README 话题标签 | ✅ |
 | 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | ✅ 已用真实 Key 跑通 DeepSeek（`deepseek-flash`），5/5 器件一致率 100%，记录见下节 |
-| 8 | 多模型交叉验证（兼容性加分项） | 🟡 已实现 DeepSeek × baseline 一致率；多厂商实测待扩展 |
+| 8 | 多模型交叉验证（兼容性加分项） | ✅ 已实现 4 厂商交叉验证 + 多数投票；DeepSeek 已实测，其余待实测 |
 | 9 | 用户追加需求后在原工程上增量改版 | ⬜ 规划中 |
 | 10 | 项目演示视频（使用场景 / 操作演示 / 完成情况）+ 视频话题 | ⬜ 待录制 |
 
@@ -47,9 +47,9 @@ src/pinmap.js     引脚映射表生成（ESP32/STM32 引脚池、Markdown/CSV �
 src/generator.js  外设初始化代码骨架生成
 src/validate.js   闭环校验（位号/重复引脚/共享总线）
 src/cli.js        嘉立创 EDA CLI 真实网表导出 + Protel 网络名解析 + 工程/网表比对
-src/agent.js      DeepSeek 真实调用 + 离线 baseline 兜底 + 一致率计算
+src/agent.js      4 厂商真实调用 + 离线 baseline 兜底 + 多数投票 / 一致率计算
 src/index.js      CLI 入口（--no-cli 可离线跳过 EDA 导出）
-tests/            5 个测试文件（真实网表 + 模型 mock + 真实格式 fixture，共 31 条用例）
+tests/            5 个测试文件（真实网表 + 模型 mock + 真实格式 fixture，共 38 条用例）
 ```
 
 ## 已验证的真实工程
@@ -97,12 +97,23 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
 - **模型**：DeepSeek `deepseek-flash`（旧名 `deepseek-chat` 已于 2026-07-24 停用），`temperature: 0`（保证可复现）；成功时 `ai.model` 记录 API 返回的实际模型版本。
 - **测试样例**：`tests/fixtures/iot-node` 的 5 个真实工程器件（U1/SHT30、J1、R1、R2、C1）。
 - **预期结果**：`validation.json` 的 `ai.providers` 包含 `deepseek`，`ai.requestedModel` 为 `deepseek-flash`，`ai.model` 为 API 返回的实际模型版本；`ai.results` 逐器件给出 `type`（baseline）、`modelType`（模型）、`agreement`（是否一致），`ai.agreementRate` 为一致率。
-- **可复现测试**：`node --test tests/test_agent.js` 用注入 fetch 覆盖 prompt 构造、JSON 解析、一致率计算、无 Key / HTTP 失败降级，11 条用例无需网络即可复现。
+- **可复现测试**：`node --test tests/test_agent.js` 用注入 fetch 覆盖 prompt 构造、JSON 解析、一致率计算、无 Key / HTTP 失败降级，以及 4 厂商注册表、OpenAI/Anthropic 两种请求格式、多数投票、部分厂商失败继续，18 条用例无需网络即可复现。
 - **真实调用记录（2026-12-09，已实测）**：
   - 命令：`node --env-file=.env src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out ./out`（密钥放在被 `.gitignore` 忽略的 `.env`，未进仓库）
   - 模型：`deepseek-flash`（API 返回版本即 `deepseek-flash`），`temperature: 0`
   - 样例：`tests/fixtures/iot-node` 的 5 个器件 U1(U2)/D1/R1/J1
   - 结果：`providers=["deepseek"]`、`modelCount=1`、`agreementRate=1.0`、`note="DeepSeek (deepseek-flash) 复核 5 个器件，与 baseline 一致率 100%"`，5/5 器件 `modelType` 与 `type` 一致；逐器件对照见 `out/validation.json` 的 `ai.results`
+
+**多厂商配置**（可选，用于兼容性加分）：在 `.env` 中按需增加其他厂商 Key，主流程 `crossValidateMulti` 会自动调用所有已配置厂商并做多数投票：
+
+```bash
+DEEPSEEK_API_KEY=sk-xxx        # DeepSeek  deepseek-flash
+OPENAI_API_KEY=sk-xxx          # OpenAI    gpt-4o-mini
+DASHSCOPE_API_KEY=sk-xxx       # 通义千问  qwen-plus（DashScope OpenAI 兼容端点）
+ANTHROPIC_API_KEY=sk-ant-xxx   # Anthropic claude-3-5-haiku-latest
+```
+
+`ai.models` 记录各厂商实际返回版本，`ai.providers` / `ai.modelCount` 为成功厂商，`ai.failed` 记录失败厂商与原因；单个厂商失败不影响其余厂商，全部失败时降级 baseline。
 
 ### 5 个测试案例与预期结果
 
@@ -112,9 +123,9 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
 | ② 外设推断与引脚映射 | `node --test tests/test_pinmap.js` | I2C / 电源 / ADC 由网络名优先命中；生成 Markdown 与 CSV；MCU 引脚不重复占用；闭环校验通过。5 条用例全通过 |
 | ③ 驱动生成与端到端 | `node --test tests/test_generator.js` | ESP32 生成 GPIO/I2C 初始化骨架、STM32 生成 HAL 风格骨架；未知 MCU 抛明确错误；网表文本网络名提取正确；`main()` 在临时目录生成 4 个产物文件。6 条用例全通过 |
 | ④ EDA CLI 网表闭环校验 | `node --test tests/test_cli.js` | 从 EDA 4.1.126 真实导出的 Protel 网表解析出 VCC / GND / $1N10 / $1N12；兼容 `NET:` 前缀；工程与网表比对给出匹配/差异；Runner 可解析。5 条用例全通过 |
-| ⑤ 真实模型接入（DeepSeek） | `node --test tests/test_agent.js` | 注入 fetch 验证 prompt 构造、模型 JSON 解析（含代码块）、一致率计算、无 Key / HTTP 失败 / 不可解析返回均降级 baseline。11 条用例全通过 |
+| ⑤ 真实模型接入（多厂商） | `node --test tests/test_agent.js` | 注入 fetch 验证 prompt 构造、模型 JSON 解析（含代码块）、一致率计算、无 Key / HTTP 失败 / 不可解析返回降级；4 厂商注册表、OpenAI/Anthropic 两种请求格式、多数投票、部分厂商失败继续、全部失败降级。18 条用例全通过 |
 
-合计 31 条用例。`npm test` 应输出 `# pass 31` / `# fail 0`。
+合计 38 条用例。`npm test` 应输出 `# pass 38` / `# fail 0`。
 
 ## 开发记录
 

@@ -1,29 +1,45 @@
 /**
- * AI 模型交叉验证层
+ * 多厂商模型交叉验证层
  *
- * 两条路径：
+ * 路径：
  *   1. 离线 baseline（默认）：确定性规则推断，零依赖、可复现、可测试；
- *   2. 真实模型（配置 DEEPSEEK_API_KEY 后）：调用 DeepSeek 对每个器件复核外设类型，
- *      与 baseline 结果比对给出一致率，用于 AI Agent 赛道的多模型交叉验证。
+ *   2. 单厂商复核 crossValidateWithModel：DeepSeek 复核（兼容原接口）；
+ *   3. 多厂商交叉验证 crossValidateMulti：并发调用所有已配置 Key 的厂商，
+ *      逐器件多数投票 + 与 baseline 一致率，用于兼容性加分。
  *
- * 任何 API 异常（无 Key / 网络失败 / 返回不可解析）都会自动降级回 baseline，
+ * 支持 OpenAI Chat Completions 兼容格式（DeepSeek / OpenAI / 通义千问）
+ * 与 Anthropic Messages 格式。任何 API 异常都会跳过该厂商或整体降级，
  * 保证 CLI 永远可用，且不伪造模型调用结果。
  */
 const { inferPeripheral } = require('./peripheral');
 
-const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-flash';
 const VALID_TYPES = ['POWER', 'I2C', 'SPI', 'UART', 'ADC', 'GPIO', 'PASSIVE', 'UNKNOWN'];
 
+/** 厂商注册表：envKey 有值即视为已配置 */
+const PROVIDERS = [
+  {
+    id: 'deepseek', envKey: 'DEEPSEEK_API_KEY',
+    url: 'https://api.deepseek.com/chat/completions', model: DEEPSEEK_MODEL, format: 'openai',
+  },
+  {
+    id: 'openai', envKey: 'OPENAI_API_KEY',
+    url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', format: 'openai',
+  },
+  {
+    id: 'qwen', envKey: 'DASHSCOPE_API_KEY',
+    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+    model: 'qwen-plus', format: 'openai',
+  },
+  {
+    id: 'anthropic', envKey: 'ANTHROPIC_API_KEY',
+    url: 'https://api.anthropic.com/v1/messages', model: 'claude-3-5-haiku-latest', format: 'anthropic',
+  },
+];
+
 /** 列出当前可用的模型供应商（依据环境变量） */
 function availableProviders() {
-  const map = {
-    OPENAI_API_KEY: 'openai',
-    DEEPSEEK_API_KEY: 'deepseek',
-    ANTHROPIC_API_KEY: 'anthropic',
-    DASHSCOPE_API_KEY: 'qwen',
-  };
-  return Object.entries(map).filter(([k]) => !!process.env[k]).map(([, v]) => v);
+  return PROVIDERS.filter(p => !!process.env[p.envKey]).map(p => p.id);
 }
 
 /** 离线确定性交叉验证：baseline 结果 + 一致率 1.0（同步，向后兼容） */
@@ -38,7 +54,7 @@ function crossValidate(components) {
     model: null,
     results: results.map(b => ({ ...b, agreement: 1.0 })),
     agreementRate: 1.0,
-    note: '未配置模型密钥，使用确定性 baseline；配置 DEEPSEEK_API_KEY 后可做真实模型交叉验证',
+    note: '未配置模型密钥，使用确定性 baseline；配置 DEEPSEEK_API_KEY 等后可做真实模型交叉验证',
   };
 }
 
@@ -88,83 +104,172 @@ function parseModelJson(text) {
 }
 
 /**
- * 真实模型交叉验证（异步）。
- * @param {Array} components 器件列表
- * @param {Object} [options] { apiKey, fetch, model, url } —— 便于测试注入
- * @returns {Promise<Object>} 验证结果；任何失败自动降级 baseline
+ * 调用单个厂商，返回 { model, items }。
+ * 注入 fetchFn 便于测试；overrides 可指定 url/model。
  */
-async function crossValidateWithModel(components, options = {}) {
-  const apiKey = options.apiKey || process.env.DEEPSEEK_API_KEY;
-  const baseline = crossValidate(components);
-
-  if (!apiKey) {
-    return { ...baseline, degraded: 'no-api-key' };
-  }
-
-  const fetchFn = options.fetch || globalThis.fetch;
-  if (typeof fetchFn !== 'function') {
-    return { ...baseline, degraded: 'no-fetch' };
-  }
-
-  try {
-    const resp = await fetchFn(options.url || DEEPSEEK_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: options.model || DEEPSEEK_MODEL,
-        temperature: 0,
-        max_tokens: 1024,
+async function callProvider(provider, components, apiKey, fetchFn, overrides = {}) {
+  const url = overrides.url || provider.url;
+  const model = overrides.model || provider.model;
+  const isAnthropic = provider.format === 'anthropic';
+  const headers = isAnthropic
+    ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
+    : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
+  const body = isAnthropic
+    ? { model, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: buildPrompt(components) }] }
+    : {
+        model, temperature: 0, max_tokens: 1024,
         messages: [
           { role: 'system', content: '你只输出 JSON，不输出多余文字。' },
           { role: 'user', content: buildPrompt(components) },
         ],
-      }),
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      };
 
-    const data = await resp.json();
-    const content = data.choices?.[0]?.message?.content || '';
-    const modelItems = parseModelJson(content);
-    if (modelItems.length === 0) throw new Error('模型未返回可解析的 JSON');
+  const resp = await fetchFn(url, { method: 'POST', headers, body: JSON.stringify(body) });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const data = await resp.json();
+  const content = isAnthropic
+    ? (data.content?.[0]?.text || '')
+    : (data.choices?.[0]?.message?.content || '');
+  const items = parseModelJson(content);
+  if (items.length === 0) throw new Error('模型未返回可解析的 JSON');
+  return { model: data.model || model, items };
+}
 
-    const modelMap = new Map(modelItems.map(m => [m.designator, m]));
+/**
+ * 单厂商复核（DeepSeek，兼容原接口）。
+ * @param {Array} components
+ * @param {Object} [options] { apiKey, fetch, model, url }
+ */
+async function crossValidateWithModel(components, options = {}) {
+  const apiKey = options.apiKey || process.env.DEEPSEEK_API_KEY;
+  const baseline = crossValidate(components);
+  if (!apiKey) return { ...baseline, degraded: 'no-api-key' };
+  const fetchFn = options.fetch || globalThis.fetch;
+  if (typeof fetchFn !== 'function') return { ...baseline, degraded: 'no-fetch' };
+
+  try {
+    const r = await callProvider(PROVIDERS[0], components, apiKey, fetchFn, options);
+    const modelMap = new Map(r.items.map(m => [m.designator, m]));
     const results = baseline.results.map(b => {
       const m = modelMap.get(b.designator);
       if (!m) return { ...b, modelType: null, modelReason: '', agreement: null };
       const same = m.type === String(b.type).toUpperCase();
-      return {
-        ...b,
-        modelType: m.type,
-        modelReason: m.reason,
-        agreement: same ? 1 : 0,
-      };
+      return { ...b, modelType: m.type, modelReason: m.reason, agreement: same ? 1 : 0 };
     });
     const compared = results.filter(r => r.agreement !== null);
     const agreementRate = compared.length
       ? compared.reduce((s, r) => s + r.agreement, 0) / compared.length
       : 0;
-
     return {
       providers: ['deepseek'],
       modelCount: 1,
-      model: data.model || options.model || DEEPSEEK_MODEL,
+      model: r.model,
       requestedModel: options.model || DEEPSEEK_MODEL,
       results,
       agreementRate,
-      note: `DeepSeek (${data.model || options.model || DEEPSEEK_MODEL}) 复核 ${compared.length} 个器件，与 baseline 一致率 ${(agreementRate * 100).toFixed(0)}%`,
+      note: `DeepSeek (${r.model}) 复核 ${compared.length} 个器件，与 baseline 一致率 ${(agreementRate * 100).toFixed(0)}%`,
     };
   } catch (err) {
     return { ...baseline, degraded: `api-error: ${err.message}` };
   }
 }
 
+/**
+ * 多厂商交叉验证（异步）。遍历所有已配置 Key 的厂商，逐器件多数投票。
+ * @param {Array} components
+ * @param {Object} [options]
+ *   { fetch, providers:['deepseek','openai',...], keys:{deepseek:'sk-...'}, url, model }
+ * @returns {Promise<Object>} 验证结果；全部失败自动降级 baseline
+ */
+async function crossValidateMulti(components, options = {}) {
+  const fetchFn = options.fetch || globalThis.fetch;
+  const baseline = crossValidate(components);
+
+  const keys = options.keys || {};
+  let selected;
+  if (Array.isArray(options.providers)) {
+    selected = PROVIDERS.filter(p => options.providers.includes(p.id));
+  } else if (options.apiKey) {
+    selected = [PROVIDERS[0]]; // 兼容旧的单厂商注入
+  } else {
+    selected = PROVIDERS.filter(p => keys[p.id] || process.env[p.envKey]);
+  }
+  if (selected.length === 0) return { ...baseline, degraded: 'no-api-key' };
+  if (typeof fetchFn !== 'function') return { ...baseline, degraded: 'no-fetch' };
+
+  const succeeded = [];
+  const failed = [];
+  for (const p of selected) {
+    const key = keys[p.id] || process.env[p.envKey] || (p.id === 'deepseek' ? options.apiKey : null);
+    if (!key) continue;
+    try {
+      const r = await callProvider(p, components, key, fetchFn, options);
+      succeeded.push({ id: p.id, model: r.model, items: r.items });
+    } catch (err) {
+      failed.push({ id: p.id, error: err.message });
+    }
+  }
+  if (succeeded.length === 0) {
+    return { ...baseline, degraded: `all-apis-failed: ${failed.map(f => `${f.id}: ${f.error}`).join('; ')}` };
+  }
+
+  const results = baseline.results.map(b => {
+    const votes = [];
+    for (const s of succeeded) {
+      const m = s.items.find(x => x.designator === b.designator);
+      if (!m) continue;
+      votes.push({
+        provider: s.id, type: m.type, reason: m.reason,
+        agree: m.type === String(b.type).toUpperCase(),
+      });
+    }
+    if (votes.length === 0) {
+      return { ...b, votes: [], finalType: b.type, modelType: null, agreement: null };
+    }
+    // 多数投票：票数最高者；平票时以 baseline 裁决
+    const tally = new Map();
+    for (const v of votes) tally.set(v.type, (tally.get(v.type) || 0) + 1);
+    let finalType = b.type;
+    let best = -1;
+    let tie = false;
+    for (const [type, count] of tally) {
+      if (count > best) { best = count; finalType = type; tie = false; }
+      else if (count === best) tie = true;
+    }
+    if (tie) finalType = b.type;
+    return {
+      ...b,
+      votes,
+      finalType,
+      modelType: votes.map(v => v.type).join('/'),
+      modelReason: votes.map(v => `${v.provider}: ${v.reason}`).join(' | '),
+      agreement: votes.every(v => v.agree) ? 1 : (votes.some(v => v.agree) ? 0.5 : 0),
+    };
+  });
+
+  const allVotes = results.flatMap(r => r.votes);
+  const agreementRate = allVotes.length
+    ? allVotes.filter(v => v.agree).length / allVotes.length
+    : 0;
+  const models = succeeded.map(s => `${s.id}:${s.model}`).join(', ');
+  return {
+    providers: succeeded.map(s => s.id),
+    modelCount: succeeded.length,
+    model: succeeded.map(s => s.model).join(' / '),
+    models: succeeded.map(s => ({ provider: s.id, model: s.model })),
+    failed,
+    results,
+    agreementRate,
+    note: `多模型交叉验证 (${models})：${allVotes.length} 次厂商判断，与 baseline 一致率 ${(agreementRate * 100).toFixed(0)}%`,
+  };
+}
+
 module.exports = {
+  PROVIDERS,
   availableProviders,
   crossValidate,
   crossValidateWithModel,
+  crossValidateMulti,
   buildPrompt,
   parseModelJson,
 };

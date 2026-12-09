@@ -12,7 +12,7 @@ const { loadProject } = require('./eprj3');
 const { buildPinMap, toMarkdown, toCSV } = require('./pinmap');
 const { generateDriverCode } = require('./generator');
 const { validate } = require('./validate');
-const { crossValidateWithModel } = require('./agent');
+const { crossValidateMulti } = require('./agent');
 const { exportNetlist, compareNetlists } = require('./cli');
 
 function parseArgs(argv) {
@@ -42,7 +42,7 @@ async function main() {
   const pinmap = buildPinMap(project, args.mcu);
   const code = generateDriverCode(pinmap, args.mcu);
   const report = validate(pinmap, project);
-  const ai = await crossValidateWithModel(project.components);
+  const ai = await crossValidateMulti(project.components);
 
   // EDA CLI 网表导出 + 闭环比对（真实接入；--no-cli 可跳过）
   const cli = {
