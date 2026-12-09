@@ -2,7 +2,7 @@
 
 > 参赛项目 · AI 驱动硬件开发工具生态热身赛 · `#嘉立创EDA AI生态热身赛`
 
-读取嘉立创 EDA 专业版工程（`.eprj3`）的器件、引脚与网络表，自动生成 MCU 引脚映射表 + 外设初始化代码骨架（GPIO / I2C / SPI / UART / ADC），供 ESP32 / STM32 等物联网项目直接复用。已实现 EDA CLI 网表闭环校验，并完成 DeepSeek + 通义千问双真实模型交叉验证（无 Key 时自动降级离线 baseline）；增量改版与演示脚本已完成，演示视频待录制发布。
+读取嘉立创 EDA 专业版工程（`.eprj3`）的器件、引脚与网络表，自动生成 MCU 引脚映射表 + 外设初始化代码骨架（GPIO / I2C / SPI / UART / ADC），供 ESP32 / STM32 等物联网项目直接复用。已实现 EDA CLI 网表闭环校验，并完成 DeepSeek + 通义千问 + 智谱 GLM 三家真实模型交叉验证（无 Key 时自动降级离线 baseline）；增量改版与演示脚本已完成，演示视频待录制发布。
 
 ## 痛点
 
@@ -18,8 +18,8 @@
 - **参赛赛道**：AI Agent 赛道（每个项目仅可选择一个赛道）
 - **项目性质**：赛事期间（2026-12-03 起）新立项、新建 GitHub 公开仓库，保留从项目启动起的连续真实 commit
 - **真实接入**：直接解析 `.eprj3` 工程数据 + 调用嘉立创 EDA CLI 读网表，非预设结果
-- **模型接入**：AI Agent 赛道硬要求。`src/agent.js` 已接入 DeepSeek（`deepseek-flash`）与通义千问（`qwen4-35b-a3b`）真实调用，对每个器件的外设类型复核，与确定性 baseline 比对给出一致率；无 Key / 调用失败自动降级 baseline，不伪造结果。真实调用的可复现运行记录见下节
-- **多模型验证**：已实现 6 厂商交叉验证（DeepSeek / OpenAI / 通义千问 / Anthropic / 智谱 GLM / 豆包火山方舟）。主流程 `crossValidateMulti` 会自动调用所有已配置 Key 的厂商，逐器件多数投票并给出与 baseline 的一致率；已实测 DeepSeek + 通义千问 2 家，智谱 / 豆包代码已支持、待实测，OpenAI / Anthropic 为可插拔兼容层。按官方规则，使用同一作品版本与同一组测试样例实测通过的厂商越多，兼容性加分越多
+- **模型接入**：AI Agent 赛道硬要求。`src/agent.js` 已接入 DeepSeek（`deepseek-flash`）、通义千问（`qwen4-35b-a3b`）与智谱 GLM（`glm-4-flash`）真实调用，对每个器件的外设类型复核，与确定性 baseline 比对给出一致率；无 Key / 调用失败自动降级 baseline，不伪造结果。真实调用的可复现运行记录见下节
+- **多模型验证**：已实现 6 厂商交叉验证（DeepSeek / OpenAI / 通义千问 / Anthropic / 智谱 GLM / 豆包火山方舟）。主流程 `crossValidateMulti` 会自动调用所有已配置 Key 的厂商，逐器件多数投票并给出与 baseline 的一致率；已实测 DeepSeek + 通义千问 + 智谱 GLM 3 家，豆包代码已支持、待实测，OpenAI / Anthropic 为可插拔兼容层。按官方规则，使用同一作品版本与同一组测试样例实测通过的厂商越多，兼容性加分越多
 - **参赛话题**：`#嘉立创EDA AI生态热身赛`（README 与演示视频发布话题/简介均须完整保留）
 
 ## 目标验收表
@@ -34,7 +34,7 @@
 | 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 5 个测试文件 / 39 条用例 |
 | 6 | 赛事期间新建公开仓库 + 连续真实 commit + 中文 README + README 话题标签 | ✅ |
 | 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | ✅ 已用真实 Key 跑通 DeepSeek（`deepseek-flash`），5/5 器件一致率 100%，记录见下节 |
-| 8 | 多模型交叉验证（兼容性加分项） | ✅ 已实现 6 厂商交叉验证 + 多数投票；**DeepSeek + 通义千问 2 家已实测**，10 次判断一致率 100% |
+| 8 | 多模型交叉验证（兼容性加分项） | ✅ 已实现 6 厂商交叉验证 + 多数投票；**DeepSeek + 通义千问 + 智谱 GLM 3 家已实测**，15 次判断一致率 93.3%，多数投票最终 5/5 与 baseline 一致 |
 | 9 | 用户追加需求后在原工程上增量改版 | ✅ 追加"接入真实模型""多厂商交叉验证"需求，均在原工程增量实现（commit `43a8b03`、`2d3d902`） |
 | 10 | 项目演示视频（使用场景 / 操作演示 / 完成情况）+ 视频话题 | 🟡 脚本与分镜已就绪（`docs/DEMO_SCRIPT.md`），待录制发布 |
 
@@ -112,6 +112,14 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
 - 结果：`providers=["deepseek","qwen"]`、`modelCount=2`、10 次厂商判断、`agreementRate=1.0`，两家对 5 个器件的外设类型判断全部一致；逐器件 `votes` 与多数投票 `finalType` 见 `out/validation.json` 的 `ai.results`
 - 端点可配置：通义默认走 `https://dashscope.aliyuncs.com/compatible-mode/v1`，可用 `.env` 的 `DASHSCOPE_BASE_URL` / `DASHSCOPE_MODEL` 覆盖
 
+**三厂商实测记录（2026-12-09）**：
+- 命令：`node --env-file=.env src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out ./out`
+- 厂商：DeepSeek `deepseek-flash` + 通义千问 `qwen4-35b-a3b` + 智谱 GLM `glm-4-flash`
+- 结果：`providers=["deepseek","qwen","zhipu"]`、`modelCount=3`、15 次厂商判断、`agreementRate=0.9333`，3 家均覆盖全部 5 个器件
+- 分歧处理：D1 器件智谱判断 `UNKNOWN`，DeepSeek / 通义 / baseline 判断 `GPIO`；多数投票 `finalType=GPIO`，最终 5/5 器件与 baseline 一致，体现交叉验证对单模型误判的收敛作用
+- 完整性约束：prompt 已明确要求每个器件必须输出、不得遗漏，无法确定时填 `UNKNOWN`
+- 端点：智谱默认走 `https://open.bigmodel.cn/api/paas/v4`，可用 `.env` 的 `ZHIPU_BASE_URL` / `ZHIPU_MODEL` 覆盖
+
 **多厂商配置**（可选，用于兼容性加分）：在 `.env` 中按需增加其他厂商 Key，主流程 `crossValidateMulti` 会自动调用所有已配置厂商并做多数投票：
 
 ```bash
@@ -129,7 +137,7 @@ ARK_BASE_URL=...               # 可选，覆盖默认端点
 ARK_MODEL=...                  # 建议填控制台开通后的具体模型 ID
 ```
 
-> 智谱 / 豆包已完成代码与 mock 测试，尚未用真实 Key 实测；配置对应 Key 后主流程会自动纳入交叉验证。
+> 智谱已完成真实 Key 实测；豆包已完成代码与 mock 测试，尚未实测。配置对应 Key 后主流程会自动纳入交叉验证。
 
 `ai.models` 记录各厂商实际返回版本，`ai.providers` / `ai.modelCount` 为成功厂商，`ai.failed` 记录失败厂商与原因；单个厂商失败不影响其余厂商，全部失败时降级 baseline。
 
