@@ -28,8 +28,11 @@ const PROVIDERS = [
   },
   {
     id: 'qwen', envKey: 'DASHSCOPE_API_KEY',
-    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
-    model: 'qwen-plus', format: 'openai',
+    // 百炼业务空间 Key（sk-ws-）需用专属域名；可用 DASHSCOPE_BASE_URL 覆盖
+    url: process.env.DASHSCOPE_BASE_URL
+      ? `${process.env.DASHSCOPE_BASE_URL.replace(/\/$/, '')}/chat/completions`
+      : 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+    model: process.env.DASHSCOPE_MODEL || 'qwen4-35b-a3b', format: 'openai',
   },
   {
     id: 'anthropic', envKey: 'ANTHROPIC_API_KEY',

@@ -34,7 +34,7 @@
 | 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 5 个测试文件 / 38 条用例 |
 | 6 | 赛事期间新建公开仓库 + 连续真实 commit + 中文 README + README 话题标签 | ✅ |
 | 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | ✅ 已用真实 Key 跑通 DeepSeek（`deepseek-flash`），5/5 器件一致率 100%，记录见下节 |
-| 8 | 多模型交叉验证（兼容性加分项） | ✅ 已实现 4 厂商交叉验证 + 多数投票；DeepSeek 已实测，其余待实测 |
+| 8 | 多模型交叉验证（兼容性加分项） | ✅ 已实现 4 厂商交叉验证 + 多数投票；**DeepSeek + 通义千问 2 家已实测**，10 次判断一致率 100% |
 | 9 | 用户追加需求后在原工程上增量改版 | ✅ 追加"接入真实模型""多厂商交叉验证"需求，均在原工程增量实现（commit `43a8b03`、`2d3d902`） |
 | 10 | 项目演示视频（使用场景 / 操作演示 / 完成情况）+ 视频话题 | 🟡 脚本与分镜已就绪（`docs/DEMO_SCRIPT.md`），待录制发布 |
 
@@ -106,12 +106,20 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
 
 > 该记录已用阶段2当前代码（`crossValidateMulti` 多厂商主流程）复跑验证，与代码版本一致。旧 Key 失效后已用新 Key 重新实测。
 
+**双厂商实测记录（2026-12-09）**：
+- 命令：`node --env-file=.env src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out ./out`
+- 厂商：DeepSeek `deepseek-flash` + 通义千问 `qwen4-35b-a3b`（百炼平台，OpenAI 兼容端点）
+- 结果：`providers=["deepseek","qwen"]`、`modelCount=2`、10 次厂商判断、`agreementRate=1.0`，两家对 5 个器件的外设类型判断全部一致；逐器件 `votes` 与多数投票 `finalType` 见 `out/validation.json` 的 `ai.results`
+- 端点可配置：通义默认走 `https://dashscope.aliyuncs.com/compatible-mode/v1`，可用 `.env` 的 `DASHSCOPE_BASE_URL` / `DASHSCOPE_MODEL` 覆盖
+
 **多厂商配置**（可选，用于兼容性加分）：在 `.env` 中按需增加其他厂商 Key，主流程 `crossValidateMulti` 会自动调用所有已配置厂商并做多数投票：
 
 ```bash
 DEEPSEEK_API_KEY=sk-xxx        # DeepSeek  deepseek-flash
 OPENAI_API_KEY=sk-xxx          # OpenAI    gpt-4o-mini
-DASHSCOPE_API_KEY=sk-xxx       # 通义千问  qwen-plus（DashScope OpenAI 兼容端点）
+DASHSCOPE_API_KEY=sk-xxx       # 通义千问  qwen4-35b-a3b（DashScope OpenAI 兼容端点）
+DASHSCOPE_BASE_URL=...         # 可选，覆盖默认端点
+DASHSCOPE_MODEL=...            # 可选，覆盖默认模型
 ANTHROPIC_API_KEY=sk-ant-xxx   # Anthropic claude-3-5-haiku-latest
 ```
 
