@@ -30,7 +30,8 @@
 | 2 | 生成 MCU 引脚映射表（Markdown / CSV） | ✅ |
 | 3 | 生成外设初始化代码骨架（GPIO/I2C/SPI/UART/ADC） | ✅ ESP32 + STM32 |
 | 4 | 闭环校验：重复引脚 / 位号合法性 / 共享总线识别 | ✅ |
-| 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 3 个测试文件 / 15 条用例 |
+| 4b | **EDA CLI 真实导出网表 + 工程网络闭环比对** | ✅ 已用真实 555 工程验证（导出 4 个网络） |
+| 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 4 个测试文件 / 20 条用例 |
 | 6 | 赛事期间新建公开仓库 + 连续真实 commit + 中文 README + README 话题标签 | ✅ |
 | 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | ⬜ **AI Agent 赛道硬性要求，待完成** |
 | 8 | 多模型交叉验证（兼容性加分项） | ⬜ 接口已预留，待实测 |
@@ -44,17 +45,18 @@ src/eprj3.js      真实 .eprj3 工程解析（行格式 ||、ATTR 归并、网�
 src/peripheral.js 外设类型确定性推断（网络名优先 + 器件关键字兜底）
 src/pinmap.js     引脚映射表生成（ESP32/STM32 引脚池、Markdown/CSV 导出）
 src/generator.js  外设初始化代码骨架生成
-src/validate.js   闭环校验
-src/cli.js        嘉立创 EDA CLI 网表接入层
+src/validate.js   闭环校验（位号/重复引脚/共享总线）
+src/cli.js        嘉立创 EDA CLI 真实网表导出 + Protel 网络名解析 + 工程/网表比对
 src/agent.js      可插拔模型接入层（当前为离线 baseline，待接入真实模型）
-src/index.js      CLI 入口
-tests/            3 个测试文件（真实格式 fixture + 15 条用例）
+src/index.js      CLI 入口（--no-cli 可离线跳过 EDA 导出）
+tests/            4 个测试文件（真实网表 + 真实格式 fixture，共 20 条用例）
 ```
 
 ## 已验证的真实工程
 
 - 仓库随附 `tests/fixtures/iot-node/`，为真实 `.eprj3` 行格式工程，可直接用于复现。
 - 另用本机嘉立创 EDA 专业版 4.1.126 生成的 555 呼吸灯练习工程做过端到端验证，可正确解析出 17 个图元、位号 U1/R1/R2/C1/C2/D1/J1，校验通过。该练习工程不随仓库提供。
+- 真实网表样本随附 `tests/fixtures/netlist/real_protel.net`（EDA 4.1.126 导出的 Protel 2.0 网表，含 VCC / GND / $1N10 / $1N12 四个网络），用于闭环比对测试。
 
 ## 安装与运行
 
@@ -67,21 +69,27 @@ npm install
 # 2. 运行全部测试案例
 npm test
 
-# 3. 对真实工程生成映射表与驱动代码
+# 3. 对真实工程生成映射表与驱动代码（自动调用 EDA CLI 导出网表做闭环比对）
 node src/index.js --project <path-to-eprj3-dir> --mcu esp32 --out ./out
+
+# 4. 无 EDA 环境时离线运行（跳过网表导出，解析/映射/测试仍可复现）
+node src/index.js --project <path-to-eprj3-dir> --no-cli --out ./out
 ```
 
-`--mcu` 支持 `esp32` / `stm32`，`--out` 指定输出目录。运行后生成引脚映射表（Markdown / CSV）、外设驱动代码骨架、闭环校验报告共 4 个文件。
+`--mcu` 支持 `esp32` / `stm32`，`--out` 指定输出目录，`--page-uuid` 可显式指定原理图页 uuid（默认自动发现）。运行后生成引脚映射表（Markdown / CSV）、外设驱动代码骨架、闭环校验报告共 4 个文件；`validation.json` 中的 `cli` 字段记录真实网表网络名与工程网络的比对结果。
 
-### 3 个测试案例与预期结果
+EDA CLI 接入需先在本机打开工程会话（`node <jlceda-eda>/scripts/lceda.mjs open --path <工程.eprj3>`），并设置 `LCEDA_BIN` 指向 `lceda-pro.exe`；未配置时将自动降级为离线模式并在报告中注明原因，不会伪造数据。
+
+### 4 个测试案例与预期结果
 
 | 案例 | 运行命令 | 预期结果 |
 |---|---|---|
 | ① `.eprj3` 格式解析 | `node --test tests/test_eprj3.js` | 从真实行格式 fixture 解析出器件、网络标签、导线与引脚；`parseLine` 兼容完整与简写格式；`attachNetNames` 按坐标就近关联。4 条用例全通过 |
 | ② 外设推断与引脚映射 | `node --test tests/test_pinmap.js` | I2C / 电源 / ADC 由网络名优先命中；生成 Markdown 与 CSV；MCU 引脚不重复占用；闭环校验通过。5 条用例全通过 |
 | ③ 驱动生成与端到端 | `node --test tests/test_generator.js` | ESP32 生成 GPIO/I2C 初始化骨架、STM32 生成 HAL 风格骨架；未知 MCU 抛明确错误；网表文本网络名提取正确；`main()` 在临时目录生成 4 个产物文件。6 条用例全通过 |
+| ④ EDA CLI 网表闭环校验 | `node --test tests/test_cli.js` | 从 EDA 4.1.126 真实导出的 Protel 网表解析出 VCC / GND / $1N10 / $1N12；兼容 `NET:` 前缀；工程与网表比对给出匹配/差异；Runner 可解析。5 条用例全通过 |
 
-合计 15 条用例。`npm test` 应输出 `# pass 15` / `# fail 0`。
+合计 20 条用例。`npm test` 应输出 `# pass 20` / `# fail 0`。
 
 ## 开发记录
 
