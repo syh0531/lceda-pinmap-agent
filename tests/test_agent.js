@@ -34,6 +34,8 @@ test('buildPrompt 包含所有器件位号、器件名与网络，并限定 JSON
   assert.ok(prompt.includes('JSON'));
   assert.ok(prompt.includes('POWER'));
   assert.ok(prompt.includes('网络:'));
+  assert.ok(prompt.includes('不得遗漏'));
+  assert.ok(prompt.includes('UNKNOWN'));
 });
 
 test('parseModelJson 解析纯 JSON 数组', () => {

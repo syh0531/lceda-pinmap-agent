@@ -89,6 +89,7 @@ function buildPrompt(components) {
     `类型必须是以下之一: ${VALID_TYPES.join(', ')}。`,
     '网络名中 VCC/GND/3V3 等为电源，SDA/SCL 为 I2C，MOSI/MISO/SCLK 为 SPI，TX/RX 为 UART，ADC/AIN 为模拟输入。',
     'R/C/L 开头的位号属于 PASSIVE。',
+    '必须为输入的每一个器件都输出一条结果，不得遗漏；无法确定类型时填 UNKNOWN。',
     '仅输出 JSON 数组，不要任何解释文字，格式: [{"designator":"U1","type":"I2C","reason":"连接 SDA/SCL"}]',
     '',
     ...lines,
