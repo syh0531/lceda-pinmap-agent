@@ -1,0 +1,486 @@
+﻿PROTEL NETLIST 2.0
+[
+DESIGNATOR
+U1
+FOOTPRINT
+SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL
+PARTTYPE
+NE555DR_C7593
+DESCRIPTION
+类型:555 型，计时器/振荡器(单路);计数:-;频率:100kHz;工作电压:4.5V~16V;工作电流:10mA;工作温度:0℃~+70℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+NE555DR_C7593
+PCB Layer
+Default
+Symbol
+NE555DR
+Designator
+U1
+Unique ID
+gge1
+Name
+100kHz
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+TI(德州仪器)
+Manufacturer Part
+NE555DR
+Supplier
+LCSC
+Supplier Part
+C7593
+LCSC Part Name
+NE555DR
+Supplier Footprint
+SOIC-8_150mil
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20140704/1457707116116.pdf
+Type
+555 型，计时器/振荡器(单路)
+Count
+-
+Value
+100kHz
+Supply Voltage
+4.5V~16V
+Supply Current
+10mA
+Operating Temperature
+0℃~+70℃
+Description
+类型:555 型，计时器/振荡器(单路);计数:-;频率:100kHz;工作电压:4.5V~16V;工作电流:10mA;工作温度:0℃~+70℃;
+3D Model Title
+SOIC-8_L4.9-W3.9-H1.7-LS6.0-P1.27
+
+*
+]
+[
+DESIGNATOR
+R1
+FOOTPRINT
+R0603
+PARTTYPE
+RC0603FR-071KL
+DESCRIPTION
+精度:±1%;温度系数:±100ppm/℃;阻值:1kΩ;功率:100mW;最大工作电压:75V;工作温度范围:-55℃~+155℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+RC0603FR-071KL
+PCB Layer
+Default
+Symbol
+RC0603FR-071KL
+Designator
+R1
+Unique ID
+gge2
+Name
+1kΩ
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+RC0603FR-071KL
+Supplier
+LCSC
+Supplier Part
+C22548
+LCSC Part Name
+1kΩ ±1%
+Supplier Footprint
+0603
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20180312/7BD3618A8B6324EA6280B0497A051AB7.pdf
+Tolerance
+±1%
+Temperature Coefficient
+±100ppm/℃
+Value
+1kΩ
+Power(Watts)
+100mW
+Overload Voltage (Max)
+75V
+Operating Temperature Range
+-55℃~+155℃
+Description
+精度:±1%;温度系数:±100ppm/℃;阻值:1kΩ;功率:100mW;最大工作电压:75V;工作温度范围:-55℃~+155℃;
+3D Model Title
+R0603_L1.6-W0.8-H0.8
+
+*
+]
+[
+DESIGNATOR
+R2
+FOOTPRINT
+R0603
+PARTTYPE
+SY0603JN10KP
+DESCRIPTION
+阻值:10kΩ;精度:±5%;功率:1/16W;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+SY0603JN10KP
+PCB Layer
+Default
+Symbol
+SY0603JN10KP
+Designator
+R2
+Unique ID
+gge3
+Name
+10kΩ
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+SANYEAR(叁叶源)
+Manufacturer Part
+SY0603JN10KP
+Supplier
+LCSC
+Supplier Part
+C380762
+LCSC Part Name
+10kΩ ±5%
+Supplier Footprint
+0603
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20190402/C380762_D09B63EB8DF4AE0F44268631C04132BC.pdf
+Value
+10kΩ
+Tolerance
+±5%
+Power(Watts)
+1/16W
+Temperature Coefficient
+±100ppm/℃
+Description
+阻值:10kΩ;精度:±5%;功率:1/16W;温度系数:±100ppm/℃;
+3D Model Title
+R0603_L1.6-W0.8-H0.8
+
+*
+]
+[
+DESIGNATOR
+C1
+FOOTPRINT
+C0603
+PARTTYPE
+0603F104Z500CT_C83060
+DESCRIPTION
+容值:100nF;精度:-20%~+80%;额定电压:50V;材质(温度系数):Y5V;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+0603F104Z500CT_C83060
+PCB Layer
+Default
+Symbol
+0603F104Z500
+Designator
+C1
+Unique ID
+gge4
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+Walsin(华新科)
+Manufacturer Part
+0603F104Z500CT
+Supplier
+LCSC
+Supplier Part
+C83060
+LCSC Part Name
+100nF -20%~+80% 50V
+Supplier Footprint
+0603
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20161119/1479540179445.pdf
+Value
+100nF
+Tolerance
+-20%~+80%
+Voltage Rated
+50V
+Temperature Coefficient
+Y5V
+Description
+容值:100nF;精度:-20%~+80%;额定电压:50V;材质(温度系数):Y5V;
+3D Model Title
+C0603_L1.6-W0.8-H0.8
+
+*
+]
+[
+DESIGNATOR
+C2
+FOOTPRINT
+C0603
+PARTTYPE
+0603X106M250NT
+DESCRIPTION
+容值:10uF;精度:±20%;额定电压:25V;材质(温度系数):X5R;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+0603X106M250NT
+PCB Layer
+Default
+Symbol
+0603X106M250NT
+Designator
+C2
+Unique ID
+gge5
+Name
+10uF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+FH(风华)
+Manufacturer Part
+0603X106M250NT
+Supplier
+LCSC
+Supplier Part
+C479655
+LCSC Part Name
+10uF ±20% 25V
+Supplier Footprint
+0603
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20200107/C479655_D3C847DA741305EF09EE66E759171083.pdf
+Value
+10uF
+Tolerance
+±20%
+Voltage Rated
+25V
+Temperature Coefficient
+X5R
+Description
+容值:10uF;精度:±20%;额定电压:25V;材质(温度系数):X5R;
+3D Model Title
+C0603_L1.6-W0.8-H0.8
+
+*
+]
+[
+DESIGNATOR
+D1
+FOOTPRINT
+LED_0805
+PARTTYPE
+LED_0805-R
+DESCRIPTION
+
+Component Kind
+Standard
+PCB Layer
+Default
+Designator
+D1
+Symbol
+LED_R
+Device
+LED_0805-R
+Convert to PCB
+yes
+Add into BOM
+yes
+Supplier Footprint
+0805
+3D Model Title
+LED-0805_R
+Supplier Part
+
+JLCPCB Part Class
+
+Description
+
+Unique ID
+gge6
+Name
+
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+
+Manufacturer Part
+
+Supplier
+
+
+*
+]
+[
+DESIGNATOR
+J1
+FOOTPRINT
+USB-C-SMD_KH-TYPE-C-16P
+PARTTYPE
+KH-TYPE-C-16P-T
+DESCRIPTION
+连接器类型:Type-C;标准:-;公母:母座;触点数量:16;端口数量:1;安装方式:卧贴;额定电流 - 电源:500mA;工作温度范围:-30℃~+80℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+KH-TYPE-C-16P-T
+PCB Layer
+Default
+Symbol
+KH-TYPE-C-16P-T
+Designator
+J1
+Unique ID
+gge7
+Name
+KH-TYPE-C-16P-T
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Manufacturer
+kinghelm(金航标)
+Manufacturer Part
+KH-TYPE-C-16P-T
+Supplier
+LCSC
+Supplier Part
+C709358
+LCSC Part Name
+Type-C 母座 卧贴
+Supplier Footprint
+SMD
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20200722/C709358_5A99A991362FD50EC94EB58A838F95BB.pdf
+Connector Type
+Type-C
+Standard
+-
+Gender
+母座
+Number of Contacts
+16
+Number of Ports
+1
+Mounting Style
+卧贴
+Current Rating - Power (Max)
+500mA
+Operating Temperature Range
+-30℃~+80℃
+Description
+连接器类型:Type-C;标准:-;公母:母座;触点数量:16;端口数量:1;安装方式:卧贴;额定电流 - 电源:500mA;工作温度范围:-30℃~+80℃;
+3D Model Title
+USB-C_SMD-TYPE-C-31-M-12
+
+*
+]
+(
+VCC 
+U1-8 NE555DR_C7593-VCC Input   
+U1-4 NE555DR_C7593-RST Input   
+R1-1 RC0603FR-071KL-1 Input   
+J1-B4 KH-TYPE-C-16P-T-VBUS Input   
+)
+(
+$1N10 
+U1-7 NE555DR_C7593-DISCH Input   
+R1-2 RC0603FR-071KL-2 Input   
+R2-1 SY0603JN10KP-1 Input   
+)
+(
+GND 
+U1-6 NE555DR_C7593-THRES Input   
+U1-5 NE555DR_C7593-CONT Input   
+U1-2 NE555DR_C7593-TRIG Input   
+U1-1 NE555DR_C7593-GND Input   
+R2-2 SY0603JN10KP-2 Input   
+C1-1 0603F104Z500CT_C83060-1 Input   
+C1-2 0603F104Z500CT_C83060-2 Input   
+C2-2 0603X106M250NT-2 Input   
+C2-1 0603X106M250NT-1 Input   
+D1-1 LED_0805-R-C Input   
+J1-B1 KH-TYPE-C-16P-T-GND Input   
+)
+(
+$1N12 
+U1-3 NE555DR_C7593-OUT Input   
+D1-2 LED_0805-R-A Input   
+)
+
