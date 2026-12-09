@@ -54,12 +54,12 @@ test('parseNetNames 从网表文本提取网络名', () => {
   assert.ok(names.includes('GND'));
 });
 
-test('端到端：main() 在临时目录生成 4 个产物文件', () => {
+test('端到端：main() 在临时目录生成 4 个产物文件', async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'pinmap-out-'));
   const orig = process.argv;
   process.argv = ['node', 'index.js', '--project', FIXTURE, '--mcu', 'esp32', '--out', out];
   let code;
-  try { code = main(); } finally { process.argv = orig; }
+  try { code = await main(); } finally { process.argv = orig; }
   assert.equal(code, 0, '校验应通过');
   for (const f of ['pinmap.md', 'pinmap.csv', 'peripherals.c', 'validation.json']) {
     assert.ok(fs.existsSync(path.join(out, f)), `应生成 ${f}`);

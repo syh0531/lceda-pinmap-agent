@@ -12,7 +12,7 @@ const { loadProject } = require('./eprj3');
 const { buildPinMap, toMarkdown, toCSV } = require('./pinmap');
 const { generateDriverCode } = require('./generator');
 const { validate } = require('./validate');
-const { crossValidate } = require('./agent');
+const { crossValidateWithModel } = require('./agent');
 const { exportNetlist, compareNetlists } = require('./cli');
 
 function parseArgs(argv) {
@@ -27,7 +27,7 @@ function parseArgs(argv) {
   return a;
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.project) {
     console.log('用法: node src/index.js --project <eprj3工程> [--mcu esp32|stm32] [--out 目录] [--page-uuid 页uuid] [--no-cli]');
@@ -42,7 +42,7 @@ function main() {
   const pinmap = buildPinMap(project, args.mcu);
   const code = generateDriverCode(pinmap, args.mcu);
   const report = validate(pinmap, project);
-  const ai = crossValidate(project.components);
+  const ai = await crossValidateWithModel(project.components);
 
   // EDA CLI 网表导出 + 闭环比对（真实接入；--no-cli 可跳过）
   const cli = {
@@ -79,6 +79,8 @@ function main() {
   console.log(`器件 ${project.components.length} 个，网络标签 ${project.nets.length} 个，原理图页 ${project.pages.length} 个`);
   console.log(`引脚映射 ${pinmap.rows.length} 行，分配 MCU 引脚 ${report.summary.assignedPins} 个`);
   console.log(`校验: ${report.ok ? '通过' : `发现 ${report.issues.length} 个问题`}；模型供应商 ${ai.modelCount} 个`);
+  if (ai.degraded) console.log(`模型复核: 降级为 baseline（${ai.degraded}）`);
+  else console.log(`模型复核: ${ai.note}`);
   if (cli.attempted) {
     if (cli.ok) {
       console.log(`EDA CLI 网表: 导出成功，网络 ${cli.networkNames.length} 个；与工程匹配 ${cli.comparison.matchedCount} 个`);
@@ -93,5 +95,10 @@ function main() {
   return report.ok ? 0 : 3;
 }
 
-if (require.main === module) process.exit(main());
+if (require.main === module) {
+  main().then(code => process.exit(code)).catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+}
 module.exports = { main, parseArgs };
