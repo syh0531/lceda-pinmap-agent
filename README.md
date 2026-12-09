@@ -33,7 +33,7 @@
 | 4b | **EDA CLI 真实导出网表 + 工程网络闭环比对** | ✅ 已用真实 555 工程验证（导出 4 个网络） |
 | 5 | ≥3 个可运行测试案例（含安装步骤、运行命令、预期结果） | ✅ 5 个测试文件 / 31 条用例 |
 | 6 | 赛事期间新建公开仓库 + 连续真实 commit + 中文 README + README 话题标签 | ✅ |
-| 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | 🟡 代码已接 DeepSeek（`deepseek-flash`）+ 31 条测试通过；真实 Key 调用记录待补，见下节 |
+| 7 | **接入至少 1 个真实大模型并提供可复现运行记录** | ✅ 已用真实 Key 跑通 DeepSeek（`deepseek-flash`），5/5 器件一致率 100%，记录见下节 |
 | 8 | 多模型交叉验证（兼容性加分项） | 🟡 已实现 DeepSeek × baseline 一致率；多厂商实测待扩展 |
 | 9 | 用户追加需求后在原工程上增量改版 | ⬜ 规划中 |
 | 10 | 项目演示视频（使用场景 / 操作演示 / 完成情况）+ 视频话题 | ⬜ 待录制 |
@@ -97,7 +97,12 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
 - **模型**：DeepSeek `deepseek-flash`（旧名 `deepseek-chat` 已于 2026-07-24 停用），`temperature: 0`（保证可复现）；成功时 `ai.model` 记录 API 返回的实际模型版本。
 - **测试样例**：`tests/fixtures/iot-node` 的 5 个真实工程器件（U1/SHT30、J1、R1、R2、C1）。
 - **预期结果**：`validation.json` 的 `ai.providers` 包含 `deepseek`，`ai.requestedModel` 为 `deepseek-flash`，`ai.model` 为 API 返回的实际模型版本；`ai.results` 逐器件给出 `type`（baseline）、`modelType`（模型）、`agreement`（是否一致），`ai.agreementRate` 为一致率。
-- **可复现测试**：`node --test tests/test_agent.js` 用注入 fetch 覆盖 prompt 构造、JSON 解析、一致率计算、无 Key / HTTP 失败降级，11 条用例无需网络即可复现。真实 Key 的一次调用记录待配置密钥后补入，当前不伪造模型输出。
+- **可复现测试**：`node --test tests/test_agent.js` 用注入 fetch 覆盖 prompt 构造、JSON 解析、一致率计算、无 Key / HTTP 失败降级，11 条用例无需网络即可复现。
+- **真实调用记录（2026-12-09，已实测）**：
+  - 命令：`node --env-file=.env src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out ./out`（密钥放在被 `.gitignore` 忽略的 `.env`，未进仓库）
+  - 模型：`deepseek-flash`（API 返回版本即 `deepseek-flash`），`temperature: 0`
+  - 样例：`tests/fixtures/iot-node` 的 5 个器件 U1(U2)/D1/R1/J1
+  - 结果：`providers=["deepseek"]`、`modelCount=1`、`agreementRate=1.0`、`note="DeepSeek (deepseek-flash) 复核 5 个器件，与 baseline 一致率 100%"`，5/5 器件 `modelType` 与 `type` 一致；逐器件对照见 `out/validation.json` 的 `ai.results`
 
 ### 5 个测试案例与预期结果
 
