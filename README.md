@@ -102,7 +102,9 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
   - 命令：`node --env-file=.env src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out ./out`（密钥放在被 `.gitignore` 忽略的 `.env`，未进仓库）
   - 模型：`deepseek-flash`（API 返回版本即 `deepseek-flash`），`temperature: 0`
   - 样例：`tests/fixtures/iot-node` 的 5 个器件 U1(U2)/D1/R1/J1
-  - 结果：`providers=["deepseek"]`、`modelCount=1`、`agreementRate=1.0`、`note="DeepSeek (deepseek-flash) 复核 5 个器件，与 baseline 一致率 100%"`，5/5 器件 `modelType` 与 `type` 一致；逐器件对照见 `out/validation.json` 的 `ai.results`
+  - 结果：`providers=["deepseek"]`、`modelCount=1`、`models=[{provider:"deepseek",model:"deepseek-flash"}]`、`agreementRate=1.0`、`note="多模型交叉验证 (deepseek:deepseek-flash)：5 次厂商判断，与 baseline 一致率 100%"`，5/5 器件厂商判断与 baseline 一致；逐器件对照见 `out/validation.json` 的 `ai.results`（含 `votes`、`finalType`）
+
+> 该记录已用阶段2当前代码（`crossValidateMulti` 多厂商主流程）复跑验证，与代码版本一致。旧 Key 失效后已用新 Key 重新实测。
 
 **多厂商配置**（可选，用于兼容性加分）：在 `.env` 中按需增加其他厂商 Key，主流程 `crossValidateMulti` 会自动调用所有已配置厂商并做多数投票：
 
