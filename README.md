@@ -1,25 +1,25 @@
 # .eprj3引脚映射与驱动生成Agent
 
-> 我的参赛项目 · AI 驱动硬件开发工具生态热身赛 · `#嘉立创EDA AI生态热身赛`
+> 参赛项目 · AI 驱动硬件开发工具生态热身赛 · `#嘉立创EDA AI生态热身赛`
 
-这个项目读嘉立创 EDA 专业版工程（`.eprj3`）里的器件、引脚和网络表，自动帮你生成 MCU 引脚映射表 + 外设初始化代码骨架（GPIO / I2C / SPI / UART / ADC），ESP32 / STM32 的物联网项目拿来就能用。我做完了 EDA CLI 网表闭环校验，也接了 DeepSeek、通义千问、智谱 GLM、豆包火山方舟四家真实模型做交叉验证（没配 Key 就自动降级到离线 baseline）。增量改版和演示脚本都齐了，演示视频我最后再录。
+这个项目读嘉立创 EDA 专业版工程（`.eprj3`）里的器件、引脚和网络表，自动帮你生成 MCU 引脚映射表 + 外设初始化代码骨架（GPIO / I2C / SPI / UART / ADC），ESP32 / STM32 的物联网项目拿来就能用。已经做完了 EDA CLI 网表闭环校验，也接了 DeepSeek、通义千问、智谱 GLM、豆包火山方舟四家真实模型做交叉验证（没配 Key 就自动降级到离线 baseline）。增量改版和演示脚本都齐了，演示视频最后再录。
 
 ## 为什么做这个
 
-起因挺简单：每次开一个新的 IoT 项目，我都会被同样的两件事卡住。
+起因挺简单：每次开一个新的 IoT 项目，都会被同样的两件事卡住。
 
 1. 对着原理图，一个一个抄器件的引脚，填进 MCU 的 GPIO 映射表；
 2. 再手写 `gpio_config` / `i2c_init` / `spi_bus_config` 这些初始化代码。
 
-麻烦的是原理图一改，这两样都得跟着改，漏一个就要调半天。所以我就做了这个小工具，把这两步自动做掉——直接读嘉立创 EDA 的 `.eprj3` 工程，映射表和初始化代码按真实工程数据推出来，不是套现成模板。
+麻烦的是原理图一改，这两样都得跟着改，漏一个就要调半天。于是做了这个小工具，把这两步自动做掉——直接读嘉立创 EDA 的 `.eprj3` 工程，映射表和初始化代码按真实工程数据推出来，不是套现成模板。
 
 ## 参赛说明
 
-- **赛道**：我报的是 AI Agent 赛道。
+- **赛道**：报的是 AI Agent 赛道。
 - **项目来源**：赛事期间（2026-12-03 起）新开的坑，GitHub 公开仓库和第一次提交都在这段时间里，commit 是连续真实的。
-- **数据来源**：不是我提前编好的样例。工具会真的去读 `.eprj3` 工程文件，也会真的调嘉立创 EDA CLI 导网表来做闭环比对。
-- **模型接入**：AI Agent 赛道要求接真实大模型，这块我做了。`src/agent.js` 里接了 DeepSeek（`deepseek-flash`）、通义千问（`qwen4-35b-a3b`）、智谱 GLM（`glm-4-flash`）、豆包火山方舟（`doubao-seed-2-1-pro`）四家，用真实 Key 调用，让模型复核每个器件的外设类型，再跟确定性规则的结果比对算一致率。没配 Key 或者调用失败会自动退回离线 baseline，不会假装调用成功过。具体跑的记录放在后面。
-- **多模型验证**：代码里一共留了 6 家（上面四家，外加 OpenAI 和 Anthropic），主流程 `crossValidateMulti` 会把配了 Key 的都调一遍，逐器件多数投票。目前真跑过的是 DeepSeek、通义、智谱、豆包这 4 家，OpenAI 和 Anthropic 只是留了接口没实测。听说实测通过的厂商越多，兼容性加分越多，所以我能跑的都跑了。
+- **数据来源**：不是提前编好的样例。工具会真的去读 `.eprj3` 工程文件，也会真的调嘉立创 EDA CLI 导网表来做闭环比对。
+- **模型接入**：AI Agent 赛道要求接真实大模型，这块也做了。`src/agent.js` 里接了 DeepSeek（`deepseek-flash`）、通义千问（`qwen4-35b-a3b`）、智谱 GLM（`glm-4-flash`）、豆包火山方舟（`doubao-seed-2-1-pro`）四家，用真实 Key 调用，让模型复核每个器件的外设类型，再跟确定性规则的结果比对算一致率。没配 Key 或者调用失败会自动退回离线 baseline，不会假装调用成功过。具体跑的记录放在后面。
+- **多模型验证**：代码里一共留了 6 家（上面四家，外加 OpenAI 和 Anthropic），主流程 `crossValidateMulti` 会把配了 Key 的都调一遍，逐器件多数投票。目前真跑过的是 DeepSeek、通义、智谱、豆包这 4 家，OpenAI 和 Anthropic 只是留了接口没实测。听说实测通过的厂商越多，兼容性加分越多，能跑的都跑了。
 - **话题**：`#嘉立创EDA AI生态热身赛`（README 和演示视频的标题/简介里都带着）
 
 ## 验收表
@@ -52,10 +52,10 @@ src/index.js      CLI 入口（--no-cli 可离线跳过 EDA 导出）
 tests/            5 个测试文件（真实网表 + 模型 mock + 真实格式 fixture，共 39 条用例）
 ```
 
-## 我拿什么工程做的验证
+## 拿什么工程做的验证
 
 - 仓库里带了 `tests/fixtures/iot-node/`，是个真实的 `.eprj3` 行格式工程，拿来就能复现。
-- 我还用本机嘉立创 EDA 专业版 4.1.126 生成的 555 呼吸灯练习工程跑过端到端，能解析出 17 个图元，位号 U1/R1/R2/C1/C2/D1/J1 都对，校验也过了。这个练习工程没放进仓库。
+- 另外用本机嘉立创 EDA 专业版 4.1.126 生成的 555 呼吸灯练习工程跑过端到端，能解析出 17 个图元，位号 U1/R1/R2/C1/C2/D1/J1 都对，校验也过了。这个练习工程没放进仓库。
 - 网表样本放在 `tests/fixtures/netlist/real_protel.net`，是 EDA 4.1.126 导出的 Protel 2.0 网表，含 VCC / GND / $1N10 / $1N12 四个网络，专门用来测闭环比对。
 
 ## 怎么装、怎么跑
@@ -80,7 +80,7 @@ node src/index.js --project <path-to-eprj3-dir> --no-cli --out ./out
 
 接 EDA CLI 的话，得先在本机打开工程会话（`node <jlceda-eda>/scripts/lceda.mjs open --path <工程.eprj3>`），再把 `LCEDA_BIN` 指向 `lceda-pro.exe`。没配也不会报错，会自动降级成离线模式，并在报告里写清楚原因——不会假装读过网表。
 
-### 真实模型我是怎么接进去的、跑出来什么结果
+### 真实模型怎么接进去的、跑出来什么结果
 
 ```bash
 # 配置 DeepSeek Key（Linux/macOS）
@@ -104,7 +104,7 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
   - 样例：`tests/fixtures/iot-node` 的 5 个器件 U1、U2、D1、R1、J1
   - 结果：`providers=["deepseek"]`、`modelCount=1`、`models=[{provider:"deepseek",model:"deepseek-flash"}]`、`agreementRate=1.0`、`note="多模型交叉验证 (deepseek:deepseek-flash)：5 次厂商判断，与 baseline 一致率 100%"`，5/5 器件判断和 baseline 一致；逐器件对照见 `out/validation.json` 的 `ai.results`（含 `votes`、`finalType`）
 
-> 这条记录后来用阶段2的多厂商主流程（`crossValidateMulti`）又复跑过一次，和当前代码版本一致。旧 Key 失效后我换了新 Key 重测。
+> 这条记录后来用阶段2的多厂商主流程（`crossValidateMulti`）又复跑过一次，和当前代码版本一致。旧 Key 失效后换了新 Key 重测。
 
 **加了通义之后（2026-12-09）**：
 - 命令：`node --env-file=.env src/index.js --project tests/fixtures/iot-node --mcu esp32 --no-cli --out ./out`
@@ -117,7 +117,7 @@ node -e "const a=require('./out/validation.json').ai; console.log(a.model, a.not
 - 厂商：DeepSeek `deepseek-flash` + 通义千问 `qwen4-35b-a3b` + 智谱 GLM `glm-4-flash`
 - 结果：`providers=["deepseek","qwen","zhipu"]`、`modelCount=3`、15 次厂商判断、`agreementRate=0.9333`，3 家都跑全了 5 个器件
 - 有分歧时怎么办：D1 这个器件智谱判了 `UNKNOWN`，DeepSeek / 通义 / baseline 判 `GPIO`；多数投票 `finalType=GPIO`，最后 5/5 器件和 baseline 一致——这也正好说明交叉验证能把单模型的误判纠正过来
-- 完整性约束：prompt 里我明确要求每个器件必须输出、不能漏，判断不了就填 `UNKNOWN`
+- 完整性约束：prompt 里明确要求每个器件必须输出、不能漏，判断不了就填 `UNKNOWN`
 - 端点：智谱默认走 `https://open.bigmodel.cn/api/paas/v4`，可用 `.env` 的 `ZHIPU_BASE_URL` / `ZHIPU_MODEL` 覆盖
 
 **凑齐四家（2026-12-09）**：
@@ -145,11 +145,11 @@ ARK_BASE_URL=...               # 可选，覆盖默认端点
 ARK_MODEL=ep-xxxxx             # 推理接入点 ID（非模型名；控制台创建接入点后获得）
 ```
 
-> DeepSeek / 通义千问 / 智谱 GLM / 豆包火山方舟这 4 家我都用真实 Key 跑过了；你把对应 Key 配进 `.env`，主流程就会自动把它们拉进交叉验证。
+> DeepSeek / 通义千问 / 智谱 GLM / 豆包火山方舟这 4 家都用真实 Key 跑过了；把对应 Key 配进 `.env`，主流程就会自动把它们拉进交叉验证。
 
 `ai.models` 记的是各厂商实际返回的版本，`ai.providers` / `ai.modelCount` 是跑成功的厂商，`ai.failed` 记的是失败的厂商和原因；某一家挂了不影响其他家，全都挂了就降级回 baseline。
 
-### 我写的 5 个测试案例，以及各自应该看到什么
+### 5 个测试案例，以及各自应该看到什么
 
 | 案例 | 运行命令 | 预期结果 |
 |---|---|---|
@@ -163,7 +163,7 @@ ARK_MODEL=ep-xxxxx             # 推理接入点 ID（非模型名；控制台�
 
 ## 开发过程
 
-这个仓库是赛事期间（2026-12）新建公开的，我按「搭骨架 → 核心实现 → 写测试 → 补合规文档」一节一节往前推，commit 从第一天起就是连续的、真实的。提交历史就是我实际的开发过程，没有临近截止再一次性补传。
+这个仓库是赛事期间（2026-12）新建公开的，按「搭骨架 → 核心实现 → 写测试 → 补合规文档」一节一节往前推，commit 从第一天起就是连续的、真实的。提交历史就是实际的开发过程，没有临近截止再一次性补传。
 
 ## 参赛话题
 
