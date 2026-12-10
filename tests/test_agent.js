@@ -241,7 +241,7 @@ test('crossValidateMulti 智谱/豆包走 OpenAI 兼容格式并可参与投票'
     keys: { zhipu: 'zhipu-test', doubao: 'ark-test' },
     fetch: routingFetch({
       zhipu: (opts) => { seen.zhipu = { url: opts.url, headers: opts.headers }; return okResponse(content, 'glm-4-flash'); },
-      doubao: (opts) => { seen.doubao = { url: opts.url, headers: opts.headers }; return okResponse(content, 'doubao-seed-1-6-flash'); },
+      doubao: (opts) => { seen.doubao = { url: opts.url, headers: opts.headers }; return okResponse(content, 'doubao-seed-2-1-pro-260915'); },
     }),
   });
   assert.deepEqual(r.providers, ['zhipu', 'doubao']);

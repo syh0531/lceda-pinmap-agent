@@ -52,7 +52,7 @@ const PROVIDERS = [
     url: process.env.ARK_BASE_URL
       ? `${process.env.ARK_BASE_URL.replace(/\/$/, '')}/chat/completions`
       : 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-    model: process.env.ARK_MODEL || 'doubao-seed-2-0-lite-260215', format: 'openai',
+    model: process.env.ARK_MODEL || 'doubao-seed-2-1-pro-260915', format: 'openai',
   },
 ];
 

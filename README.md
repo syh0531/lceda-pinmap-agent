@@ -173,7 +173,7 @@ ZHIPU_BASE_URL=...             # 可选，覆盖默认端点
 ZHIPU_MODEL=...                # 可选，覆盖默认模型
 ARK_API_KEY=ark-xxx            # 豆包/火山方舟（需在控制台开通模型并创建推理接入点）
 ARK_BASE_URL=...               # 可选，覆盖默认端点
-ARK_MODEL=ep-xxxxx             # 推理接入点 ID（非模型名；控制台创建接入点后获得）
+ARK_MODEL=ep-xxxxx             # 推理接入点 ID（非模型名；实测用的是 ep-20261209195648-54s5k，对应 doubao-seed-2-1-pro-260915；不填则默认 doubao-seed-2-1-pro-260915）
 ```
 
 > DeepSeek / 通义千问 / 智谱 GLM / 豆包火山方舟 4 家均已完成真实 Key 实测；配置对应 Key 后主流程会自动纳入交叉验证。
